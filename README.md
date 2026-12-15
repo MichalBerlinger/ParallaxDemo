@@ -80,6 +80,39 @@ Cons:
 
 Mimpi Dreams itself renders all the cameras into a render texture. This project shows the simplest setup, which you may need to adapt for your game.
 
+## Update: how we do it today
+
+This project shows the setup from 2016. In our current project (Unity 6, URP with the 2D Renderer) we no longer use extra cameras. The same effect is done with a single orthographic camera and URP Renderer Features:
+
+- Parallax objects live on their own layers (`ParallaxBackground`, `ParallaxForeground`). These layers are removed from the renderer's layer mask, so the regular orthographic rendering skips them.
+- One `ScriptableRendererFeature` per layer draws only that layer: the background before the transparent objects of the main plane, the foreground after them.
+- Inside the pass, the camera's view and projection matrices are swapped for perspective ones, the layer is drawn, and the camera's own matrices are restored for the passes that follow.
+- The field of view comes from the same formula as above, so the plane at `z = 0` still matches the main plane. Zoom only recalculates the field of view and the z-offset of the virtual perspective eye from the camera's orthographic size.
+- The camera culls with its orthographic frustum, so it would drop parallax objects that are visible only in perspective. Setting `camera.cullingMatrix` to the (slightly enlarged) perspective one fixes that.
+
+The core of the pass, in the Render Graph API:
+
+```csharp
+Matrix4x4 projectionMatrix = Matrix4x4.Perspective(fieldOfView, camera.aspect, camera.nearClipPlane, camera.farClipPlane);
+projectionMatrix = GL.GetGPUProjectionMatrix(projectionMatrix, isYFlipped);
+
+Matrix4x4 viewMatrix = cameraData.GetViewMatrix();
+viewMatrix.SetColumn(3, viewMatrix.GetColumn(3) + new Vector4(0, 0, eyeOffsetZ, 0));
+
+RenderingUtils.SetViewAndProjectionMatrices(cmd, viewMatrix, projectionMatrix, false);
+cmd.DrawRendererList(parallaxLayerRendererList);
+
+// back to the camera's own orthographic matrices
+RenderingUtils.SetViewAndProjectionMatrices(cmd, cameraData.GetViewMatrix(),
+    GL.GetGPUProjectionMatrix(cameraData.GetProjectionMatrix(), isYFlipped), false);
+```
+
+Why we prefer it:
+
+- One camera: nothing to keep in sync between cameras, and no per-camera cost (in URP every camera has its own culling and render loop).
+- Post-processing, 2D lights, render textures and screen captures all work on a single image.
+- The perspective is just a matrix, so it is easy to bend. For example, our photo mode shifts the perspective eye sideways with an off-center frustum while the main plane stays in place.
+
 ## The example
 
 - Open `Assets/example.unity`.

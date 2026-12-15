@@ -127,8 +127,6 @@ Why we prefer it:
 
 ## The example
 
-[![Combination of orthographic and perspective camera in 2D game (video)](https://img.youtube.com/vi/ptdweDDyB8o/maxresdefault.jpg)](https://www.youtube.com/watch?v=ptdweDDyB8o)
-
 - Open `Assets/example.unity`.
 - Made with Unity 5.3.3f1.
 - Thanks to Unity for the free assets from its platformer example.

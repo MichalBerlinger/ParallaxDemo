@@ -1,6 +1,89 @@
 # ParallaxDemo
-Example how to use combination of orthographics and perspective camera in 2D game to make good looking parallax effect.
 
-Read full blog with explanation on Gamasutra: http://gamasutra.com/blogs/MichalBerlinger/20160323/268657/Combining_Perspective_and_Orthographic_Camera_for_Parallax_Effect_in_2D_Game.php
+Example of combining an orthographic and a perspective camera in a 2D Unity game to get a good looking parallax effect.
 
-Thank Unity for providing free assets from platformer example!
+The full write-up is on Game Developer (formerly Gamasutra):
+[Combining Perspective and Orthographic Camera for Parallax Effect in 2D Game](https://www.gamedeveloper.com/programming/combining-perspective-and-orthographic-camera-for-parallax-effect-in-2d-game) (March 2016).
+
+The technique comes from the development of Mimpi Dreams and was worked out together with Jaroslav Stehlik, who also prepared this example project.
+
+## The idea
+
+The usual Unity approaches to 2D parallax are:
+
+- **One orthographic camera** plus a script that moves the layers. To make it look right, every object has to be scaled by its distance from the camera and positioned by hand, which is a lot of work.
+- **One perspective camera** with layers placed in depth. Easy to set up, but sorting sprites gets harder, the main plane is no longer orthographic, and opaque objects need z-offsets against z-fighting, which then makes them move at slightly different speeds.
+
+This project combines both:
+
+- **Perspective cameras** render only the parallax layers (background and foreground), so the parallax comes for free from real depth.
+- **An orthographic camera** renders the main plane: the character, platforms, puzzles.
+
+## Camera setup
+
+The parallax cameras are children of the main camera, so they move together with it.
+
+| Camera | Clear Flags | Culling Mask | Projection | Clipping (near / far) | Depth |
+| --- | --- | --- | --- | --- | --- |
+| Main Camera | Don't Clear | Everything except `Parallax` | Orthographic | default | -1 |
+| Parallax Camera Near | Depth Only | `Parallax` | Perspective | 0.01 / 10 | 0 |
+| Parallax Camera Far | Solid Color (or any background) | `Parallax` | Perspective | 10 / 500 | -2 |
+
+- **Culling masks** split the scene: every parallax object goes to the `Parallax` layer, everything else stays out of it.
+- **Clipping planes** split the parallax objects between the two perspective cameras by their z. With the main camera at `z = -10`, objects with `z < 0` are rendered by the near camera (in front of the main plane) and objects with `z > 0` by the far camera (behind it).
+- **Depth** sets the rendering order: far background, then the main plane, then the near foreground.
+
+## Camera size and zoom
+
+The field of view of the parallax cameras has to be derived from the orthographic size of the main camera. Then the plane at `z = 0` moves exactly with the main plane, and zooming and camera movement look natural. (Mimpi Dreams didn't do this, and it couldn't be fixed later without repositioning all the layers.)
+
+```
+fieldOfView = 2 * atan(orthographicSize / distanceFromOrigin)   // in degrees
+```
+
+where `distanceFromOrigin` is the distance of the main camera from the `z = 0` plane.
+
+If the main camera moves along z, the clipping planes are updated too, with `b = |mainCamera.z|`:
+
+- far camera: near clip = `b`, far clip = main camera far clip
+- near camera: near clip = main camera near clip, far clip = `b`
+
+There are two ways to zoom, and they can be combined:
+
+- move the main camera along z (the clipping planes get recalculated),
+- change the orthographic size of the main camera (the field of view gets recalculated). This one looks more natural.
+
+[`CameraParallax.cs`](Assets/Scripts/CameraParallax.cs) does all of this. It sets up the three cameras and recalculates the clipping planes and field of view every frame in `LateUpdate`. It also runs in edit mode.
+
+## Editor workflow
+
+Parallax layers are best tuned in Play mode, while moving the character and the camera as the player would. Changes made in Play mode are lost when you stop, so:
+
+1. copy the edited object in Play mode,
+2. stop Play mode and delete the original,
+3. paste the copy and apply it to its prefab.
+
+A prefab with a child named `content` makes this easy. Don't forget to put new objects in the `Parallax` layer (an editor utility can do that for you). Setting the layers up in Edit mode works as well.
+
+## Pros and cons
+
+Pros:
+
+- The basic setup is native Unity; a script is needed only for zoom.
+- Better performance in our case.
+- Parallax layers don't move, so they can be statically batched.
+- Easy editor workflow: artists can tweak the layers themselves.
+
+Cons:
+
+- It can produce more draw calls.
+
+Mimpi Dreams itself renders all the cameras into a render texture. This project shows the simplest setup, which you may need to adapt for your game.
+
+## The example
+
+- Open `Assets/example.unity`.
+- Made with Unity 5.3.3f1.
+- Thanks to Unity for the free assets from its platformer example.
+
+Michal Berlinger

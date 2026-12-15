@@ -92,6 +92,12 @@ Cons:
 
 Mimpi Dreams itself renders all the cameras into a render texture. This project shows the simplest setup, which you may need to adapt for your game.
 
+## The example
+
+- Open `Assets/example.unity`.
+- Made with Unity 5.3.3f1.
+- Thanks to Unity for the free assets from its platformer example.
+
 ## Update: how we do it today
 
 This project shows the setup from 2016. In our current project (Unity 6, URP with the 2D Renderer) we no longer use extra cameras. The same effect is done with a single orthographic camera and URP Renderer Features:
@@ -124,11 +130,5 @@ Why we prefer it:
 - One camera: nothing to keep in sync between cameras, and no per-camera cost (in URP every camera has its own culling and render loop).
 - Post-processing, 2D lights, render textures and screen captures all work on a single image.
 - The perspective is just a matrix, so it is easy to bend. For example, our photo mode shifts the perspective eye sideways with an off-center frustum while the main plane stays in place.
-
-## The example
-
-- Open `Assets/example.unity`.
-- Made with Unity 5.3.3f1.
-- Thanks to Unity for the free assets from its platformer example.
 
 Michal Berlinger

@@ -19,9 +19,13 @@ This project combines both:
 - **Perspective cameras** render only the parallax layers (background and foreground), so the parallax comes for free from real depth.
 - **An orthographic camera** renders the main plane: the character, platforms, puzzles.
 
+![Parallax layers moving in the editor](Docs/Images/parallax-in-editor.gif)
+
 ## Camera setup
 
 The parallax cameras are children of the main camera, so they move together with it.
+
+![Camera hierarchy](Docs/Images/hierarchy.png)
 
 | Camera | Clear Flags | Culling Mask | Projection | Clipping (near / far) | Depth |
 | --- | --- | --- | --- | --- | --- |
@@ -33,9 +37,13 @@ The parallax cameras are children of the main camera, so they move together with
 - **Clipping planes** split the parallax objects between the two perspective cameras by their z. With the main camera at `z = -10`, objects with `z < 0` are rendered by the near camera (in front of the main plane) and objects with `z > 0` by the far camera (behind it).
 - **Depth** sets the rendering order: far background, then the main plane, then the near foreground.
 
+![Settings of the three cameras](Docs/Images/camera.png)
+
 ## Camera size and zoom
 
 The field of view of the parallax cameras has to be derived from the orthographic size of the main camera. Then the plane at `z = 0` moves exactly with the main plane, and zooming and camera movement look natural. (Mimpi Dreams didn't do this, and it couldn't be fixed later without repositioning all the layers.)
+
+![Orthographic and perspective camera views meeting at the z = 0 plane](Docs/Images/camera-view.png)
 
 ```
 fieldOfView = 2 * atan(orthographicSize / distanceFromOrigin)   // in degrees
@@ -65,7 +73,11 @@ Parallax layers are best tuned in Play mode, while moving the character and the 
 
 A prefab with a child named `content` makes this easy. Don't forget to put new objects in the `Parallax` layer (an editor utility can do that for you). Setting the layers up in Edit mode works as well.
 
+![Parallax prefab with a content child](Docs/Images/parallax-prefab.png)
+
 ## Pros and cons
+
+![Parallax in the game](Docs/Images/parallax.gif)
 
 Pros:
 
